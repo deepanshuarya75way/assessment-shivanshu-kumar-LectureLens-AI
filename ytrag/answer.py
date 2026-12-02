@@ -25,7 +25,7 @@ from ytrag.config import (
     REFUSAL,
     TOP_K,
 )
-from ytrag.index import search, title_overlap
+from ytrag.index import keyword_terms, matched_keywords, search, title_overlap
 from ytrag.models import Chunk
 
 _CLIENT: Groq | None = None
@@ -215,6 +215,8 @@ def search_only(question: str, top_k: int = TOP_K, video_id: str | None = None) 
     if not question:
         return {"results": [], "confident": False, "query": question}
 
+    query_terms = keyword_terms(question)
+
     hits = search(question, top_k=top_k, video_id=video_id)
     return {
         "query": question,
@@ -228,6 +230,7 @@ def search_only(question: str, top_k: int = TOP_K, video_id: str | None = None) 
                 "end_sec": chunk.end_sec,
                 "video_id": chunk.video_id,
                 "distance": round(distance, 4),
+                "matched_terms": sorted(matched_keywords(query_terms,chunk)),
                 "preview": chunk.text.split(chr(10) + chr(10), 1)[-1][:240].strip(),
             }
             for chunk, distance in hits

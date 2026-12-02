@@ -22,6 +22,7 @@ from qdrant_client.models import (
     VectorParams,
 )
 
+from ytrag import transcribe
 from ytrag.config import (
     COLLECTION,
     MAX_DISTANCE,
@@ -227,6 +228,21 @@ def title_overlap(query: str, title: str) -> int:
     """How many meaningful query words appear in the lecture's title."""
     return len(_terms(query) & _terms(title))
 
+def keyword_terms(query: str) -> set[str]:
+    return set(re.findall(r"\w+", query.casefold())) - _STOP
+
+def matched_keywords(query_terms: 
+    set[str], chunk : Chunk) -> set[str]: 
+        prefix = chunk.video_title + "\n\n"
+        transcript = chunk.text or ""
+
+        if transcript.startswith(prefix):
+            transcript = transcript[len(prefix):]
+
+        transcript_terms = set(re.findall(r"\w+", transcript.casefold()))
+
+        return query_terms & transcript_terms
+
 
 def search(
     query: str,
@@ -260,6 +276,13 @@ def search(
     ).points
 
     cutoff = MAX_DISTANCE if max_distance is None else max_distance
+    
+    # /.0
+    # query_terms = set(re.findall(r"\w+",
+    # query.casefold())) - _STOP
+
+    query_terms = keyword_terms(query)
+
     scored: list[tuple[float, float, Chunk]] = []
     for point in results:
         distance = 1.0 - float(point.score)
@@ -273,9 +296,57 @@ def search(
         # place the topic is stated plainly, so it gets a say in the ordering.
         # Measured on 12 questions: top-1 accuracy 9/12 -> 12/12.
         overlap = title_overlap(query, chunk.video_title)
-        scored.append((distance - TITLE_BOOST * overlap, distance, chunk))
 
-    scored.sort(key=lambda row: row[0])
+        matches = matched_keywords(query_terms,chunk)
+
+        exact_match_ratio = len(matches) / max(1,len(query_terms))
+        keyword_boost = 0.05 * exact_match_ratio
+
+        rank_distance = distance - TITLE_BOOST * overlap - keyword_boost
+        scored.append((rank_distance,distance,chunk))
+
+        print("\n" + "=" * 70);
+        print(f"Seach query: {query}")
+        print("=" * 70)
+
+        for i,(rank,distance,chunk) in enumerate(scored[:top_k],1):
+            matches = matched_keywords(query_terms, chunk)
+            boost = 0.05 * len(matches)/max(1,len(query_terms))
+
+            print(f"\nRank : {i}")
+            print(f"Title:{chunk.video_title}")
+            print(f"match type: {'keyword' if matches else 'Semantic'}")
+            print(f"Matched words: {','.join(sorted(matches)) or 'None'}")
+            print(f"Original Distance:{distance:.4f}")
+            print(f"Keyword boost: {boost:.4f}")
+            print(f"Title boost: {TITLE_BOOST * title_overlap(query,chunk.video_title):.4f}")
+            print(f"Final Ranking Distance:{rank:.4f}")
+            print("-" * 70)
+             
+        # # /.1
+        # transcript = chunk.text.removeprefix(f"{chunk.video_title}\n\n")
+        # transcript_terms = set(re.findall(r"\w", transcript.casefold()))
+
+        # /.2
+        # exact_match_ratio = len(query_terms & transcript_terms) / max(1,len(query_terms))
+        # rank_distance = distance - TITLE_BOOST * overlap - 0.05 * exact_match_ratio
+        # scored.append((rank_distance,distance,chunk))
+        
+        # scored.append((distance - TITLE_BOOST * overlap, distance, chunk))
+
+    # print(
+    #     "Title:",chunk.video_title,
+    #     "| Keywords:",
+    #     matched_keywords(query_terms,chunk),
+    #     "| Original:", distance,
+    #     "| Adjusted:", rank_distance
+    # )
+
+    scored.sort(key=lambda x: x[0])
+    print("Query:" query)
+    print("Total scored results: ",len(scored))
+    print("returning results: ", len(scored[:top_k]))
+    
     return [(chunk, distance) for _, distance, chunk in scored[:top_k]]
 
 

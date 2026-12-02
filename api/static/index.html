@@ -639,6 +639,13 @@
     box-shadow: 0 0 12px rgba(249, 115, 22, 0.4);
   }
 
+  .result.match-label{
+    grid-column: 2/4;
+    grid-row: 3;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
   .result .preview {
     grid-column: 2 / 4;
     grid-row: 2;
@@ -1352,6 +1359,11 @@ function renderResults(data) {
                 + `<span class="preview"></span>`;
     b.querySelector(".title").textContent = r.title;
     b.querySelector(".preview").textContent = r.preview;
+    const terms = r.matched_terms || [];
+    const label = document.createElement("span");
+    label.className = "match-label";
+    label.textContent = terms.length ? `keyword match' . ${terms.join(", ")}` : "Semantic match";
+    b.appendChild(label);
     b.onclick = () => jump(r.video_id, r.start_sec, r.title, b);
     resultsEl.appendChild(b);
   });
