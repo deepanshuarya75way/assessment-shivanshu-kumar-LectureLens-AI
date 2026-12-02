@@ -288,7 +288,7 @@ def search(
     scored: list[tuple[float, float, Chunk]] = []
     for point in results:
         distance = 1.0 - float(point.score)
-        print("Distance: ", distance, "Cutoff: ",cutoff)
+        # print("Distance: ", distance, "Cutoff: ",cutoff)
         if distance > cutoff:
             continue
         chunk = Chunk.from_payload(point.payload)

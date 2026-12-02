@@ -151,8 +151,8 @@ TOP_K = int(os.getenv("YTRAG_TOP_K", 6))
 # 20/20 real questions kept, 10/10 off-topic questions still refused.
 
 # for testing lowered the cutoff value......
-MAX_DISTANCE = float(os.getenv("YTRAG_MAX_DISTANCE", 0.8))
-# MAX_DISTANCE = float(os.getenv("YTRAG_MAX_DISTANCE", 0.6))
+# MAX_DISTANCE = float(os.getenv("YTRAG_MAX_DISTANCE", 0.8))
+MAX_DISTANCE = float(os.getenv("YTRAG_MAX_DISTANCE", 0.6))
 
 # Below this, the top hit is a solid match and the UI says so plainly. Above
 # it the results are still shown, just flagged as weak — measured in-syllabus
