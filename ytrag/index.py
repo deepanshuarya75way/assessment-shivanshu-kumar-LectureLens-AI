@@ -229,12 +229,14 @@ def title_overlap(query: str, title: str) -> int:
     return len(_terms(query) & _terms(title))
 
 def keyword_terms(query: str) -> set[str]:
-    return set(re.findall(r"\w+", query.casefold())) - _STOP
+    words = re.findall(r"\w+",query.casefold())
+
+    return {word for word in words if word not in _STOP and len(word) > 1}
 
 def matched_keywords(query_terms: 
     set[str], chunk : Chunk) -> set[str]: 
-        prefix = chunk.video_title + "\n\n"
         transcript = chunk.text or ""
+        prefix = chunk.video_title + "\n\n"
 
         if transcript.startswith(prefix):
             transcript = transcript[len(prefix):]
@@ -286,6 +288,7 @@ def search(
     scored: list[tuple[float, float, Chunk]] = []
     for point in results:
         distance = 1.0 - float(point.score)
+        print("Distance: ", distance, "Cutoff: ",cutoff)
         if distance > cutoff:
             continue
         chunk = Chunk.from_payload(point.payload)
@@ -300,29 +303,31 @@ def search(
         matches = matched_keywords(query_terms,chunk)
 
         exact_match_ratio = len(matches) / max(1,len(query_terms))
+
         keyword_boost = 0.05 * exact_match_ratio
 
         rank_distance = distance - TITLE_BOOST * overlap - keyword_boost
         
         scored.append((rank_distance,distance,chunk))
+    
+    # /.5
+        # print("\n" + "=" * 70);
+        # print(f"Seach query: {query}")
+        # print("=" * 70)
 
-        print("\n" + "=" * 70);
-        print(f"Seach query: {query}")
-        print("=" * 70)
+        # for i,(rank,distance,chunk) in enumerate(scored[:top_k],1):
+        #     matches = matched_keywords(query_terms, chunk)
+        #     boost = 0.05 * len(matches)/max(1,len(query_terms))
 
-        for i,(rank,distance,chunk) in enumerate(scored[:top_k],1):
-            matches = matched_keywords(query_terms, chunk)
-            boost = 0.05 * len(matches)/max(1,len(query_terms))
-
-            print(f"\nRank : {i}")
-            print(f"Title:{chunk.video_title}")
-            print(f"match type: {'keyword' if matches else 'Semantic'}")
-            print(f"Matched words: {','.join(sorted(matches)) or 'None'}")
-            print(f"Original Distance:{distance:.4f}")
-            print(f"Keyword boost: {boost:.4f}")
-            print(f"Title boost: {TITLE_BOOST * title_overlap(query,chunk.video_title):.4f}")
-            print(f"Final Ranking Distance:{rank:.4f}")
-            print("-" * 70)
+        #     print(f"\nRank : {i}")
+        #     print(f"Title:{chunk.video_title}")
+        #     print(f"match type: {'keyword' if matches else 'Semantic'}")
+        #     print(f"Matched words: {','.join(sorted(matches)) or 'None'}")
+        #     print(f"Original Distance:{distance:.4f}")
+        #     print(f"Keyword boost: {boost:.4f}")
+        #     print(f"Title boost: {TITLE_BOOST * title_overlap(query,chunk.video_title):.4f}")
+        #     print(f"Final Ranking Distance:{rank:.4f}")
+        #     print("-" * 70)
              
         # # /.1
         # transcript = chunk.text.removeprefix(f"{chunk.video_title}\n\n")
@@ -344,9 +349,19 @@ def search(
     # )
 
     scored.sort(key=lambda x: x[0])
-    print("Query:" query)
-    print("Total scored results: ",len(scored))
-    print("returning results: ", len(scored[:top_k]))
+    print("Query:", query)
+    print("Total candidates: ",len(scored))
+    for i ,(rank,dist,item) in enumerate(scored[:top_k],1): 
+        words = matched_keywords(query_terms,item)
+        match_type = "keyword" if words else "Semantic"
+
+        print(
+            f"Rank: {i} | "
+            f"Type: {match_type} | "
+            f"Words: {sorted(words)} | "
+            f"Distance: {dist: .4f} | "
+            f"Rank Score: {rank: .4f}"
+        )
 
     return [(chunk, distance) for _, distance, chunk in scored[:top_k]]
 

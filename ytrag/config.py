@@ -149,7 +149,10 @@ TOP_K = int(os.getenv("YTRAG_TOP_K", 6))
 # unrelated and keeps every genuine question; the model's own refusal, working
 # from the excerpts, does the semantic judgement. Measured at this value:
 # 20/20 real questions kept, 10/10 off-topic questions still refused.
-MAX_DISTANCE = float(os.getenv("YTRAG_MAX_DISTANCE", 0.6))
+
+# for testing lowered the cutoff value......
+MAX_DISTANCE = float(os.getenv("YTRAG_MAX_DISTANCE", 0.8))
+# MAX_DISTANCE = float(os.getenv("YTRAG_MAX_DISTANCE", 0.6))
 
 # Below this, the top hit is a solid match and the UI says so plainly. Above
 # it the results are still shown, just flagged as weak — measured in-syllabus
