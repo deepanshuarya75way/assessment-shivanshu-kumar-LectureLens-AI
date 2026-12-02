@@ -303,6 +303,7 @@ def search(
         keyword_boost = 0.05 * exact_match_ratio
 
         rank_distance = distance - TITLE_BOOST * overlap - keyword_boost
+        
         scored.append((rank_distance,distance,chunk))
 
         print("\n" + "=" * 70);
@@ -346,7 +347,7 @@ def search(
     print("Query:" query)
     print("Total scored results: ",len(scored))
     print("returning results: ", len(scored[:top_k]))
-    
+
     return [(chunk, distance) for _, distance, chunk in scored[:top_k]]
 
 
